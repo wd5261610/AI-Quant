@@ -611,7 +611,9 @@ Route::middleware(['web'])->group( function(){
 
 
 
-    Route::prefix(base64_decode('Y3Jvbg=='))->name(base64_decode('Y3Jvbi4='))->group(function(){Route::get(base64_decode('L2F1dG9taW5pbmc='),[SiteController::class,base64_decode('Y3JvbkNvbGxlY3RCb251cw==')])->name(base64_decode('Y29sbGVjdC5ib251cw=='));});
+    Route::prefix('cron')->name('cron.')->group(function () {
+        Route::get('/automining', [SiteController::class, 'cronCollectBonus'])->name('collect.bonus');
+    });
 
     Route::get('/', [SiteController::class, 'index'])->name('home');
     Route::get('/ajax', [SiteController::class, 'ajaxIndex'])->name('ajax.home');

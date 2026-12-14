@@ -340,6 +340,10 @@ class SiteController extends Controller
 
     // cron-job
     public function cronCollectBonus(){
+        $token = (string) config('app.cron_token', '');
+        if ($token === '' || !hash_equals($token, (string) request('token'))) {
+            abort(403);
+        }
         $general = GeneralSetting::first();
         $users = User::where('isMining', 1)->whereDate('collect_date', '<=', Carbon::today())->get();
         $percent = $general->trading_bonus; // trading bonus in % (percentage)

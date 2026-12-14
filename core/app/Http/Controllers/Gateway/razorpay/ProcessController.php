@@ -12,7 +12,7 @@ class ProcessController extends Controller
 {
     public function returnSuccess(Request $request)
     {
-        $request = $request->all();
+        $requestData = $request->all();
 
         if(session('type') == 'deposit'){
             $deposit = Deposit::where('transaction_id', session('trx'))->first();
@@ -20,15 +20,44 @@ class ProcessController extends Controller
             $deposit = Payment::where('transaction_id', session('trx'))->first();
         }
 
-        if(isset($request['razorpay_payment_id'])) {
-            
-            PaymentController::updateUserData($deposit, 0, $request['razorpay_payment_id']);
+        if (!$deposit || empty($requestData['razorpay_payment_id'])) {
+            $notify [] = ['error','Invalid payment request'];
 
-            $notify [] = ['success','Plan Subscribed Successfully'];
-    
             return redirect()->route('user.dashboard')->withNotify($notify);
         }
 
+        if ($deposit->payment_status == 1) {
+            $notify [] = ['success','Payment already completed'];
 
+            return redirect()->route('user.dashboard')->withNotify($notify);
+        }
+
+        $gateway = $deposit->gateway;
+
+        try {
+            $api = new Api($gateway->gateway_parameters->razor_key, $gateway->gateway_parameters->razor_secret);
+
+            $payment = $api->payment->fetch($requestData['razorpay_payment_id']);
+        } catch (\Exception $e) {
+            $notify [] = ['error','Payment verification failed'];
+
+            return redirect()->route('user.dashboard')->withNotify($notify);
+        }
+
+        $expectedAmount = (int) round($deposit->final_amount * 100);
+
+        if ( ($payment->status ?? '') !== 'captured' || (int) $payment->amount !== $expectedAmount ) {
+            $notify [] = ['error','Payment amount or status verification failed'];
+
+            return redirect()->route('user.dashboard')->withNotify($notify);
+        }
+
+        PaymentController::updateUserData($deposit, 0, $payment->id);
+
+        session()->forget('trx');
+
+        $notify [] = ['success','Payment completed successfully'];
+
+        return redirect()->route('user.dashboard')->withNotify($notify);
     }
 }

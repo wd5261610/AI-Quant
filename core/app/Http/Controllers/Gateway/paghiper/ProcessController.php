@@ -7,6 +7,7 @@ use App\Http\Controllers\PaymentController;
 use App\Models\Deposit;
 use App\Models\Payment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class ProcessController extends Controller
 {
@@ -58,21 +59,53 @@ class ProcessController extends Controller
     public function returnSuccess(Request $request)
     {
 
-        $transaction = \PagHipperSDK\Response\GetTransactionPix::populate($request->all());
-
         if(session('type') == 'deposit'){
             $deposit = Deposit::where('transaction_id', session('trx'))->first();
         }else{
             $deposit = Payment::where('transaction_id', session('trx'))->first();
         }
 
-        if (isset($request->transaction_id)) {
+        if (!$deposit || $deposit->payment_status == 1 || !$request->filled('transaction_id')) {
+            return redirect()->route('home');
+        }
 
-            PaymentController::updateUserData($deposit, 0, $transaction->getOrderId());
+        $gateway = $deposit->gateway;
 
-            $notify[] = ['success', 'Plan Subscribed Successfully'];
+        try {
+            $response = Http::asForm()->post('https://api.paghiper.com/transaction/status/', [
+                'token' => $gateway->gateway_parameters->token,
+                'apiKey' => $gateway->gateway_parameters->paghiper_key,
+                'transaction_id' => $request->transaction_id,
+                'notification_id' => $request->input('notification_id', ''),
+            ]);
+        } catch (\Exception $e) {
+            $notify[] = ['error', 'Payment verification failed'];
 
             return redirect()->route('user.dashboard')->withNotify($notify);
         }
+
+        $data = $response->json();
+        $status = $data['status']['status'] ?? '';
+
+        if ($status !== 'completed') {
+            $notify[] = ['error', 'Payment is not completed'];
+
+            return redirect()->route('user.dashboard')->withNotify($notify);
+        }
+
+        $paidCents = (int) ($data['status']['value_cents_paid'] ?? $data['status']['value_cents'] ?? 0);
+        $expectedCents = (int) round($deposit->final_amount * 100);
+
+        if ($paidCents < $expectedCents) {
+            $notify[] = ['error', 'Payment amount verification failed'];
+
+            return redirect()->route('user.dashboard')->withNotify($notify);
+        }
+
+        PaymentController::updateUserData($deposit, 0, $data['status']['transaction_id'] ?? $request->transaction_id);
+
+        $notify[] = ['success', 'Plan Subscribed Successfully'];
+
+        return redirect()->route('user.dashboard')->withNotify($notify);
     }
 }

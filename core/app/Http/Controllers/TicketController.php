@@ -57,6 +57,7 @@ class TicketController extends Controller
         $validator = Validator::make($request->all(), [
             'subject' => 'required',
             'message' => 'required',
+            'file' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         if ($validator->fails()) {
@@ -93,8 +94,8 @@ class TicketController extends Controller
     public function show($id)
     {
         $data['pageTitle'] = "Support Ticket Discussion";
-        $data['ticket'] = Ticket::find($id);
-        $data['tickets'] =  $data['tickets'] = Ticket::whereUserId(Auth::user()->id)->with('ticketReplies')->get();
+        $data['ticket'] = Ticket::where('user_id', Auth::id())->findOrFail($id);
+        $data['tickets'] =  Ticket::whereUserId(Auth::user()->id)->with('ticketReplies')->get();
         $data['ticket_reply'] = TicketReply::whereTicketId($data['ticket']->id)->latest()->get();
 
 
@@ -111,7 +112,7 @@ class TicketController extends Controller
     public function edit($id)
     {
         $data['pageTitle'] = "Support Ticket Edit";
-        $data['ticket'] = Ticket::find($id);
+        $data['ticket'] = Ticket::where('user_id', Auth::id())->findOrFail($id);
 
         $data['ticket_reply'] = TicketReply::whereTicketId($data['ticket']->id)->first();
 
@@ -135,7 +136,7 @@ class TicketController extends Controller
             return back()->withErrors($validator)->withInput();
         }
 
-        $ticket = Ticket::find($id);
+        $ticket = Ticket::where('user_id', Auth::id())->findOrFail($id);
         $ticket->support_id = $ticket->support_id;
         $ticket->user_id =  Auth::user()->id;
         $ticket->subject = $request->subject;
@@ -153,7 +154,7 @@ class TicketController extends Controller
      */
     public function destroy($id)
     {
-        $ticket = Ticket::find($id);
+        $ticket = Ticket::where('user_id', Auth::id())->findOrFail($id);
         if ($ticket) {
             $all_reply = TicketReply::whereTicketId($id)->get();
             if (count($all_reply) > 0) {
@@ -173,6 +174,14 @@ class TicketController extends Controller
 
     public function reply(Request $request)
     {
+        $request->validate([
+            'ticket_id' => 'required|integer',
+            'message' => 'required',
+            'file' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        ]);
+
+        Ticket::where('user_id', Auth::id())->findOrFail($request->ticket_id);
+
         $reply = new TicketReply();
         $reply->ticket_id = $request->ticket_id;
         $reply->message = $request->message;
@@ -189,7 +198,7 @@ class TicketController extends Controller
 
     public function statusChange($id)
     {
-        $ticket = Ticket::find($id);
+        $ticket = Ticket::where('user_id', Auth::id())->findOrFail($id);
         $ticket->status = 1;
         $ticket->save();
 

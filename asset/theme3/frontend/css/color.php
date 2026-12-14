@@ -2,7 +2,13 @@
 
 header("Content-Type:text/css");
 
-$primary_color = '#' . $_GET['primary_color'];
+$color = isset($_GET['primary_color']) ? preg_replace('/[^0-9a-fA-F]/', '', (string) $_GET['primary_color']) : '';
+
+if (strlen($color) !== 6) {
+    $color = '1e3a8a';
+}
+
+$primary_color = '#' . $color;
 ?>
 
 :root {

@@ -66,7 +66,7 @@
                             @if (!$user->withdraw_pass)
                                 <div class="form-group">
                                     <label for="number">{{ __('Withdraw Password') }}</label>
-                                    <input type="text" class="form-control" id="withdraw_pass" name="withdraw_pass" value="{{ @$user->withdraw_pass }}" placeholder="{{ __('enter withdraw password') }}" required @if(@$user->withdraw_pass) readonly @endif>
+                                    <input type="text" class="form-control" id="withdraw_pass" name="withdraw_pass" placeholder="{{ __('enter withdraw password') }}" required @if(@$user->withdraw_pass) readonly @endif>
                                 </div>
                             @endif
                             <button class="btn btn-primary w-100 mt-2" type="submit">{{ __('Confirm') }}</button>

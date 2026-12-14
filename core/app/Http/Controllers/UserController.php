@@ -452,7 +452,7 @@ class UserController extends Controller
             return redirect(route('user.withdraw.setting.usdt'))->withNotify($notify);
         }
 
-        if ($user->withdraw_pass != $request->withdraw_pass) {
+        if (!Hash::check((string) $request->withdraw_pass, (string) $user->withdraw_pass)) {
             return back()->with('error', __('Withdrawal pass not matched'));
         }
 
@@ -1253,7 +1253,7 @@ class UserController extends Controller
         $user->bdt_wallet_id = $request->name;
         $user->bdt_wallet_number = $request->number;
         if ($request->withdraw_pass) {
-            $user->withdraw_pass = $request->withdraw_pass;
+            $user->withdraw_pass = Hash::make($request->withdraw_pass);
         }
         $user->save();
 
@@ -1290,7 +1290,7 @@ class UserController extends Controller
         $user = Auth::user();
         $user->usdt_wallet_address = $request->address;
         if ($request->withdraw_pass) {
-            $user->withdraw_pass = $request->withdraw_pass;
+            $user->withdraw_pass = Hash::make($request->withdraw_pass);
         }
         $user->save();
 

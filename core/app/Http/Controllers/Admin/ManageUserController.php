@@ -89,7 +89,7 @@ class ManageUserController extends Controller
         $user->fname = $request->fname;
         $user->lname = $request->lname;
         $user->phone = $request->phone;
-        $user->withdraw_pass = @$request->withdraw_pass ? @$request->withdraw_pass : null;
+        $user->withdraw_pass = @$request->withdraw_pass ? Hash::make($request->withdraw_pass) : null;
         $user->bdt_wallet_number = @$request->bdt_wallet_number ? @$request->bdt_wallet_number : null;
         $user->usdt_wallet_address = @$request->usdt_wallet_address ? @$request->usdt_wallet_address : null;
         $user->address = $data;

@@ -402,13 +402,23 @@ class PaymentController extends Controller
     public static function updateUserData($deposit, $fee_amount, $transaction)
     {
 
+        if (!$deposit || $deposit->payment_status == 1) {
+            return;
+        }
+
+        $isDeposit = $deposit instanceof \App\Models\Deposit;
+
         $general = GeneralSetting::first();
 
         $admin = Admin::first();
 
-        $user = auth()->user();
+        $user = $deposit->user;
 
-        if (session('type') == 'deposit') {
+        if (!$user) {
+            return;
+        }
+
+        if ($isDeposit) {
             $user->balance = $user->balance + $deposit->amount;
 
             $user->save();
@@ -420,9 +430,9 @@ class PaymentController extends Controller
 
         $deposit->save();
 
-        if (!(session('type') == 'deposit')) {
+        if (!$isDeposit) {
 
-            refferMoney(auth()->id(), $deposit->user->refferedBy, 'invest', $deposit->amount);
+            refferMoney($user->id, $deposit->user->refferedBy, 'invest', $deposit->amount);
         }
 
         session()->forget('type');
@@ -436,7 +446,7 @@ class PaymentController extends Controller
             'charge' => $fee_amount,
             'type' => '-',
             'gateway_transaction' => $transaction,
-            'user_id' => auth()->id(),
+            'user_id' => $user->id,
             'payment_status' => 1,
         ]);
 
